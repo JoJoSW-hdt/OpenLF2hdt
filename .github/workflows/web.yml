@@ -1,12 +1,13 @@
 name: WebAssembly
 
 'on':
-  #push:
-  #pull_request:
+  push:
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   web:
@@ -33,11 +34,22 @@ jobs:
                           'LICENSE-zlib.txt', 'LICENSE-bzip2.txt'}
               assert {'licenses/' + name for name in licenses} <= set(bundle.namelist())
               assert bundle.testzip() is None
-              assert bundle.read('openlf2.wasm').startswith(b'\0asm')
+              assert bundle.read('openlf2.wasm').startswith(b'\\0asm')
           PY
           cd out
           sha256sum OpenLF2-Web.zip > OpenLF2-Web.zip.sha256
           sha256sum --check OpenLF2-Web.zip.sha256
+      - name: Publish portal-ready bundle
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: web-latest
+          name: OpenLF2 Web build for Heróis do Tempo
+          prerelease: true
+          make_latest: false
+          overwrite_files: true
+          files: |
+            out/OpenLF2-Web.zip
+            out/OpenLF2-Web.zip.sha256
       - uses: actions/upload-artifact@v4
         with:
           name: OpenLF2-Web
