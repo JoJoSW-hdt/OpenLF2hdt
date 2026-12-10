@@ -126,3 +126,8 @@ Little Fighter 2, Nintendo Switch, PlayStation Vita, PlayStation 5, Windows, And
 are names or marks of their respective rights holders. They are used here only to identify
 the game or platforms. OpenLF2 is an independent project and is not affiliated with or
 endorsed by those rights holders.
+
+
+## Heróis do Tempo web build
+
+The `WebAssembly` GitHub Actions workflow builds the browser bundle from this fork on every push to `main` and publishes it as the `web-latest` prerelease. The Heróis do Tempo portal downloads that bundle and verifies its SHA-256 checksum during its Vercel build. The original Little Fighter 2 v2.0a installer is not included in the bundle: each player selects their own installer in the browser, where it is stored locally in IndexedDB and is never uploaded to the portal.
