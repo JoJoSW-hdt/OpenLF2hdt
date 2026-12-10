@@ -21,7 +21,7 @@
     button { padding: .55rem 1rem; cursor: pointer; }
     @media (max-width: 480px) { body { padding: 1rem; } }
     /* !important: SDL 3.4 writes an inline size onto the canvas (even 1px x 1px) when pixel ratio != 1, which would otherwise win. */
-    canvas { display: block; width: 100% !important; max-width: 794px !important; height: auto !important; aspect-ratio: 794 / 550; background: #000; }
+    canvas { display: block; width: 100% !important; max-width: 794px !important; height: auto !important; aspect-ratio: 794 / 550; background: #000; touch-action: none; -webkit-user-select: none; user-select: none; }\n    /* Keep touch input direct: no browser gestures, selection, or synthetic mouse cursor over the game. */\n    #stage { touch-action: none; overscroll-behavior: contain; }\n    @media (hover: none) and (pointer: coarse) { body { padding: 0; } main { width: 100%; } #stage { width: 100vw; } }
     /* The wrapper goes fullscreen, not the canvas: the canvas just fills it, so SDL sees an ordinary canvas that changes size. */
     #stage:fullscreen { background: #000; width: 100vw; height: 100vh; height: 100dvh; display: flex; }
     #stage:-webkit-full-screen { background: #000; width: 100vw; height: 100vh; height: 100dvh; display: flex; }
