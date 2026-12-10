@@ -304,6 +304,18 @@ local function options_page(state, input)
         if option.choices then
             if was_open == option.key then open_focus = index end
             option_dropdown(state, input, values, row, index, was_open)
+        elseif option.action then
+            local box = row.box
+            bold(state, i18n.tr(option.label), box.x - 0xd5, box.y + 1, constants.font_variants.white)
+            if button(state, input, box, i18n.tr("Edit"), was_open) and not was_open then
+                sounds.direct(state, "ok")
+                local current = options.current()
+                state.layout_edit = current.gamepad or options.default_gamepad()
+                state.layout_selected = "stick"
+                state.layout_drag = nil
+                state.layout_pointer_down = false
+                state.page = "gamepad_layout"
+            end
         elseif checkbox(state, input, row.box, i18n.tr(option.label), values[option.key], was_open) then
             values[option.key] = not values[option.key]
         end
