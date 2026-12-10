@@ -446,7 +446,7 @@ local function gamepad_layout_page(state, input)
     button(state, editor_input, plus, "+", false)
     button(state, editor_input, reset, i18n.tr("Reset"), false)
     button(state, editor_input, done, i18n.tr("Done"), false)
-    if input.nav.cancel and not state.layout_drag then
+    if input.nav and input.nav.cancel and not state.layout_drag then
         editor_save(state)
         state.page, state.layout_edit = "options", nil
     end
