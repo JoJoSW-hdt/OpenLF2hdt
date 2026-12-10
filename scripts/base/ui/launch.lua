@@ -734,9 +734,9 @@ local function navigation_page(state)
         for _, row in ipairs(layout.rows) do
             local box, option = row.box, row.option
             local area
-            if option.choices then
+            if option.action or option.choices then
                 area = target(box.x, box.y, box.x + box.width, box.y + box.height)
-                if state.option_open == option.key then dropdown = row end
+                if option.choices and state.option_open == option.key then dropdown = row end
             else
                 area = target(box.x, box.y, box.x + box.size + 12 + font.width(i18n.tr(option.label)), box.y + box.size)
             end
