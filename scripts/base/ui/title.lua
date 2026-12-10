@@ -24,7 +24,7 @@ function title.create(options)
     options = options or {}
     return {selection = 0, replay_disabled = false, vertical_offset = 0,
         background = (options.menu_seed or 0) % 13 + 1, input = navigation.create(),
-        key_list = 0, pointer_x = 0, pointer_y = 0}
+        key_list = 0, pointer_x = 0, pointer_y = 0, touch_pressed = false}
 end
 
 function title.set_replay_disabled(state, disabled)
@@ -41,6 +41,32 @@ function title.update(state, held, context)
     state.pointer_x, state.pointer_y = held.pointer_x, held.pointer_y
     state.touch_mode = state.touch_mode or held.touch_active == true
     local input = navigation.sample(state.input, held)
+    -- SDL reports touchscreen taps as pointer presses, but the original title screen only
+    -- handled keyboard/controller navigation. Turn a tap on a visible menu row into selection
+    -- + confirmation; launch/options pages already use the shared touch-aware pointer path.
+    local touch_down = held.touch_active and held.button == true
+    local touch_tap = touch_down and not state.touch_pressed
+    state.touch_pressed = touch_down
+    if touch_tap then
+        local x, y = held.pointer_x or 0, (held.pointer_y or 0) - state.vertical_offset
+        if x >= 244 and x <= 550 then
+            for index, frame in ipairs(highlighted) do
+                local top, height = frame[6], frame[4]
+                local center = top + height / 2
+                if y >= center - 13 and y <= center + 13 then
+                    local selection = index - 1
+                    if state.replay_disabled and selection == constants.title_entries.replay then
+                        selection = constants.title_entries.quit
+                    end
+                    state.selection = selection
+                    state.key_list = 0
+                    if selection < constants.title_entries.quit then sounds.direct(state, "ok") end
+                    context.action(destinations[selection + 1])
+                    break
+                end
+            end
+        end
+    end
     if input == "u" or input == "d" or input == "c" then state.key_list = 0 end
     -- Original code processes up before down, then confirm in each input snapshot.
     if input:find("u", 1, true) then
