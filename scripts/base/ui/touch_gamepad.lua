@@ -35,27 +35,20 @@ local function build_stick(config, screen, digipad)
         deadzone = 14 * scale, threshold = 0.4, run_distance = 51 * scale, run_rearm_distance = 30 * scale,
         knob = math.floor(24 * scale), knob_inner = math.floor(18 * scale)}
 end
--- Right action buttons: attack is primary/biggest (thumb rests there); jump/defend are reached
--- by rolling the thumb.
--- Chords: pressing several buttons at once. Each is enabled only while the fighter has a move
--- for it (see `gamepad.set_available`).
-local chords = {"da", "dj", "daj"}
-local chord_letters = {da = {"f", "c"}, dj = {"f", "b"}, daj = {"f", "b", "c"}}
-local chord_labels = {da = "D+A", dj = "D+J", daj = "D+J+A"}
-local chord_fill, chord_pressed = {70, 55, 95}, {130, 105, 190}
+-- Three direct action buttons only. Chord shortcuts are intentionally removed: all moves
+-- remain available through normal combinations of ATK, DEF and JUMP.
 local function build_buttons(layout, screen)
     local function button(action, label, fill, pressed)
         local config = layout[action]
-        local letters = chord_letters[action]
-        label = label or chord_labels[action]
-        return {action = action, letters = letters, label = label, x = screen.right - math.floor(config.right),
+        return {action = action, label = label, x = screen.right - math.floor(config.right),
             y = screen.bottom - math.floor(config.bottom), radius = math.floor(config.radius),
             fill = fill, pressed = pressed}
     end
-    local list = {button("c", "ATK", {90, 45, 40}, {170, 80, 65}), button("b", "JUMP", {40, 80, 50}, {80, 160, 100}),
-        button("f", "DEF", {40, 55, 90}, {75, 105, 175})}
-    for _, button_action in ipairs(chords) do list[#list + 1] = button(button_action, nil, chord_fill, chord_pressed) end
-    return list
+    return {
+        button("c", "ATK", {90, 45, 40}, {170, 80, 65}),
+        button("b", "JUMP", {40, 80, 50}, {80, 160, 100}),
+        button("f", "DEF", {40, 55, 90}, {75, 105, 175}),
+    }
 end
 local outline = {18, 18, 22}
 local disabled_fill = {34, 34, 38}
@@ -98,8 +91,8 @@ end
 local function clamp(value, low, high) return math.max(low, math.min(high, value)) end
 local function inside_zone(zone, x, y) return x >= zone.left and x <= zone.right and y >= zone.top and y <= zone.bottom end
 
--- Which chord buttons ("da", "dj", "daj") are enabled; the others cannot be pressed.
-function gamepad.set_available(state, available) state.available = available end
+-- Kept as a no-op for compatibility with the flow; direct buttons need no move gating.
+function gamepad.set_available(state, available) end
 
 -- state: from `create`. input: the frame's input; pass touch_active=false to release the held
 -- finger and hide (paused/replaying/other screens).
@@ -204,13 +197,9 @@ function gamepad.update(state, input, mode)
         if state.run_pulse_step > #state.run_pulse then state.run_pulse = nil end
     end
 
-    -- Any finger on a button holds it; multiple fingers can hold multiple buttons plus the stick.
-    -- A disabled chord still catches fingers near it but does nothing.
+    -- Multiple fingers can hold multiple direct buttons plus the stick simultaneously.
     for _, button in ipairs(buttons) do
-        if pressed[button] and (not button.letters or state.available[button.action]) then
-            held[button.action] = true
-            for _, letter in ipairs(button.letters or {}) do held[letter] = true end
-        end
+        if pressed[button] then held[button.action] = true end
     end
     state.held = held
     local letters = {}
@@ -323,8 +312,7 @@ function gamepad.draw(state, context)
         disc(stick_context, state.knob_x, state.knob_y, stick.knob_inner, knob_color[1], knob_color[2], knob_color[3])
     end
     for _, button in ipairs(buttons) do
-        local disabled = button.letters and not state.available[button.action]
-        local color = disabled and disabled_fill or (state.held[button.action] and button.pressed) or button.fill
+        local color = (state.held[button.action] and button.pressed) or button.fill
         disc(button_context, button.x, button.y, button.radius, outline[1], outline[2], outline[3])
         disc(button_context, button.x, button.y, button.radius - 6, color[1], color[2], color[3])
         font.draw(context, button.label, button.x, button.y - 8, nil, disabled and 0x606060 or nil, "center")
