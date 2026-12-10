@@ -88,6 +88,22 @@ function gamepad.create(layout, digipad)
     return state
 end
 
+
+-- Apply a newly saved layout without rebuilding the gamepad every frame.
+function gamepad.set_layout(state, layout, digipad)
+    local changed = state.digipad ~= (digipad == true)
+    for name, entry in pairs(layout or {}) do
+        for key, value in pairs(entry) do
+            if not state.layout[name] or state.layout[name][key] ~= value then changed = true end
+        end
+    end
+    if changed then
+        state.layout = layout
+        state.digipad = digipad == true
+        state.screen = nil
+    end
+end
+
 local function clamp(value, low, high) return math.max(low, math.min(high, value)) end
 local function inside_zone(zone, x, y) return x >= zone.left and x <= zone.right and y >= zone.top and y <= zone.bottom end
 
