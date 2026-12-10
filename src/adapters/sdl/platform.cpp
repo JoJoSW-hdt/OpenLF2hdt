@@ -515,7 +515,9 @@ public:
             input.pointer_x = static_cast<int>(std::floor(x));
             input.pointer_y = static_cast<int>(std::floor(y));
         }
-        input.button = input.button || touching_;
+        // Preserve a tap that begins and ends between polls: `touching_` may already be false
+        // by the time SDL snapshots the pointer, but the down event was captured this frame.
+        input.button = input.button || touching_ || input.pressed;
         input.gamepad = read_gamepads();
         input.pads = read_pads();
         // A fresh controller press also hands the pointer back from touch (state read by polling,
