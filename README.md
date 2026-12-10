@@ -134,4 +134,4 @@ The `WebAssembly` GitHub Actions workflow builds the browser bundle from this fo
 
 ### Heróis do Tempo
 
-The web build hides the desktop cursor after touch input is detected and disables browser gestures over the game canvas for touch-first play.
+The web build hides the desktop cursor after touch input is detected, routes taps on the main title-menu rows to their actions, and disables browser gestures over the game canvas for touch-first play.
