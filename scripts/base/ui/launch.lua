@@ -377,11 +377,12 @@ end
 
 local function gamepad_layout_page(state, input)
     local touch = input.touch_active and input.touches and input.touches[1]
-    local pointer_x = touch and touch.x or pointer_x or 0
-    local pointer_y = touch and touch.y or pointer_y or 0
+    local pointer_x = touch and touch.x or input.pointer_x or 0
+    local pointer_y = touch and touch.y or input.pointer_y or 0
     local pointer_down = touch ~= nil or input.button == true
     local pointer_click = input.click == true or (touch ~= nil and not state.layout_pointer_down)
     state.layout_pointer_down = pointer_down
+    local editor_input = {pointer_x = pointer_x, pointer_y = pointer_y, click = pointer_click}
     background(state)
     logo(state, 0x18)
     local panel = {x = 22, y = 105, width = 750, height = 420}
@@ -413,19 +414,19 @@ local function gamepad_layout_page(state, input)
             editor_save(state)
         end
     elseif pointer_click then
-        if button(state, input, minus, "-", false) then
+        if button(state, editor_input, minus, "-", false) then
             local item = layout[state.layout_selected]
             item.radius = math.max(16, item.radius - 4)
             editor_save(state)
-        elseif button(state, input, plus, "+", false) then
+        elseif button(state, editor_input, plus, "+", false) then
             local item = layout[state.layout_selected]
             item.radius = math.min(120, item.radius + 4)
             editor_save(state)
-        elseif button(state, input, reset, i18n.tr("Reset"), false) then
+        elseif button(state, editor_input, reset, i18n.tr("Reset"), false) then
             state.layout_edit = options.default_gamepad()
             state.layout_selected = "stick"
             editor_save(state)
-        elseif button(state, input, done, i18n.tr("Done"), false) then
+        elseif button(state, editor_input, done, i18n.tr("Done"), false) then
             editor_save(state)
             state.page, state.layout_edit, state.layout_drag = "options", nil, nil
         else
@@ -441,10 +442,10 @@ local function gamepad_layout_page(state, input)
         end
     end
     -- Buttons are drawn last so the editor controls remain easy to hit.
-    button(state, input, minus, "-", false)
-    button(state, input, plus, "+", false)
-    button(state, input, reset, i18n.tr("Reset"), false)
-    button(state, input, done, i18n.tr("Done"), false)
+    button(state, editor_input, minus, "-", false)
+    button(state, editor_input, plus, "+", false)
+    button(state, editor_input, reset, i18n.tr("Reset"), false)
+    button(state, editor_input, done, i18n.tr("Done"), false)
     if input.nav.cancel and not state.layout_drag then
         editor_save(state)
         state.page, state.layout_edit = "options", nil
