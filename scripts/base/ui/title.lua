@@ -39,6 +39,7 @@ end
 
 function title.update(state, held, context)
     state.pointer_x, state.pointer_y = held.pointer_x, held.pointer_y
+    state.touch_mode = state.touch_mode or held.touch_active == true
     local input = navigation.sample(state.input, held)
     if input == "u" or input == "d" or input == "c" then state.key_list = 0 end
     -- Original code processes up before down, then confirm in each input snapshot.
@@ -84,7 +85,9 @@ function title.draw(state, context)
             end
         end
     end
-    context.image("pe/lf2_cursor", math.min(state.pointer_x, 0x307), math.min(state.pointer_y + 2, 0x217), true)
+    if not state.touch_mode then
+        context.image("pe/lf2_cursor", math.min(state.pointer_x, 0x307), math.min(state.pointer_y + 2, 0x217), true)
+    end
 end
 function title.describe(state)
     return string.format("selection=%d key_list=%d", state.selection, state.key_list)
