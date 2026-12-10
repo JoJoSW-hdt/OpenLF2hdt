@@ -194,6 +194,7 @@ local option_rows = {
     {key = "battlefield_layout", label = "Battlefield layout", choices = function() return options.battlefield_layouts end},
     {key = "fullscreen", label = "Fullscreen", available = function(features) return features.window end},
     {key = "show_fps", label = "Show FPS"},
+    {key = "gamepad_layout", label = "Edit touch controls", action = true},
     {key = "smooth_motion", label = "Smooth motion"},
     {key = "rumble", label = "Rumble"},
     {key = "character_shading", label = "Character shading"},
@@ -211,9 +212,10 @@ local function options_layout(features, values)
     local rows = {}
     for _, option in ipairs(available) do
         local y = panel.y + 0x46 + #rows * 0x1a
-        local box = option.choices
+        local box = option.action
             and {x = panel.x + 0xf3, y = y, width = 0xc0, height = 18}
-            or {x = panel.x + 0x1e, y = y, size = 19}
+            or (option.choices and {x = panel.x + 0xf3, y = y, width = 0xc0, height = 18}
+            or {x = panel.x + 0x1e, y = y, size = 19})
         rows[#rows + 1] = {option = option, box = box}
     end
     local button_y = panel.y + 0x46 + #rows * 0x1a + 7
@@ -327,6 +329,119 @@ local function options_page(state, input)
         for _, row in ipairs(layout.rows) do
             if row.option.key == state.option_open then option_list(state, input, row) end
         end
+    end
+end
+
+
+local function editor_save(state)
+    local values = options.current()
+    values.gamepad = state.layout_edit
+    local saved, problem = options.save(values)
+    state.message = not saved and note(i18n.tr("Options not saved: %s", tostring(problem))) or nil
+end
+
+local function editor_circle(state, x, y, radius, selected, color)
+    local rows = {0.34, 0.63, 0.83, 0.96, 1, 1, 0.96, 0.83, 0.63, 0.34}
+    local step = radius * 2 / #rows
+    for index, fraction in ipairs(rows) do
+        local top = math.floor(y - radius + (index - 1) * step)
+        local bottom = math.floor(y - radius + index * step)
+        local half = math.floor(fraction * radius)
+        if half > 0 then
+            add(state, {"fill", math.floor(x) - half, top, half * 2, math.max(1, bottom - top),
+                selected and 0x70 or color[1], selected and 0xa0 or color[2], selected and 0xe0 or color[3]})
+        end
+    end
+    if selected then
+        add(state, {"fill", math.floor(x - 2), math.floor(y - 2), 4, 4, 0xff, 0xff, 0xff})
+    end
+end
+
+local function editor_geometry(layout, name)
+    if name == "stick" then return layout.stick.left, 550 - layout.stick.bottom, layout.stick.radius end
+    local item = layout[name]
+    return 794 - item.right, 550 - item.bottom, item.radius
+end
+
+local function editor_set_position(layout, name, x, y)
+    if name == "stick" then
+        local radius = layout.stick.radius
+        layout.stick.left = math.max(radius, math.min(794 - radius, x))
+        layout.stick.bottom = math.max(radius, math.min(550 - radius, 550 - y))
+    else
+        local item = layout[name]
+        item.right = math.max(item.radius, math.min(794 - item.radius, 794 - x))
+        item.bottom = math.max(item.radius, math.min(550 - item.radius, 550 - y))
+    end
+end
+
+local function gamepad_layout_page(state, input)
+    background(state)
+    logo(state, 0x18)
+    local panel = {x = 22, y = 105, width = 750, height = 420}
+    add(state, {"fill", panel.x, panel.y, panel.width, panel.height, 0xa0, 0xa0, 0xc0})
+    add(state, {"fill", panel.x + 2, panel.y + 2, panel.width - 4, panel.height - 4, 0x10, 0x20, 0x50})
+    bold(state, i18n.tr("Touch control layout"), 397, 116, constants.font_variants.blue, "center")
+    text(state, i18n.tr("Drag each control to move it. Select one and use - / + to resize."), 397, 143, 0xffffff, nil)
+    local layout = state.layout_edit
+    local names = {"stick", "c", "b", "f"}
+    local labels = {stick = "ANALOG", c = "ATK", b = "JUMP", f = "DEF"}
+    for _, name in ipairs(names) do
+        local x, y, radius = editor_geometry(layout, name)
+        local selected = state.layout_selected == name
+        local colors = name == "c" and {100, 55, 45} or (name == "b" and {45, 95, 55} or (name == "f" and {45, 65, 110} or {55, 65, 80}))
+        editor_circle(state, x, y, radius, selected, colors)
+        bold(state, labels[name], x, y - 5, constants.font_variants.white, "center")
+    end
+    local selected_radius = layout[state.layout_selected].radius
+    text(state, i18n.tr("Selected: %s  Size: %d", labels[state.layout_selected], selected_radius), 397, 475, 0xffffff, nil)
+    local minus = {x = 265, y = 493, width = 48, height = 22}
+    local plus = {x = 319, y = 493, width = 48, height = 22}
+    local reset = {x = 390, y = 493, width = 95, height = 22}
+    local done = {x = 510, y = 493, width = 95, height = 22}
+    if state.layout_drag then
+        if input.button then
+            editor_set_position(layout, state.layout_drag, input.pointer_x, input.pointer_y)
+        else
+            state.layout_drag = nil
+            editor_save(state)
+        end
+    elseif input.click then
+        if button(state, input, minus, "-", false) then
+            local item = layout[state.layout_selected]
+            item.radius = math.max(16, item.radius - 4)
+            editor_save(state)
+        elseif button(state, input, plus, "+", false) then
+            local item = layout[state.layout_selected]
+            item.radius = math.min(120, item.radius + 4)
+            editor_save(state)
+        elseif button(state, input, reset, i18n.tr("Reset"), false) then
+            state.layout_edit = options.default_gamepad()
+            state.layout_selected = "stick"
+            editor_save(state)
+        elseif button(state, input, done, i18n.tr("Done"), false) then
+            editor_save(state)
+            state.page, state.layout_edit, state.layout_drag = "options", nil, nil
+        else
+            for _, name in ipairs(names) do
+                local x, y, radius = editor_geometry(layout, name)
+                local dx, dy = input.pointer_x - x, input.pointer_y - y
+                if dx * dx + dy * dy <= (radius + 12) * (radius + 12) then
+                    state.layout_selected = name
+                    state.layout_drag = name
+                    break
+                end
+            end
+        end
+    end
+    -- Buttons are drawn last so the editor controls remain easy to hit.
+    button(state, input, minus, "-", false)
+    button(state, input, plus, "+", false)
+    button(state, input, reset, i18n.tr("Reset"), false)
+    button(state, input, done, i18n.tr("Done"), false)
+    if input.nav.cancel and not state.layout_drag then
+        editor_save(state)
+        state.page, state.layout_edit = "options", nil
     end
 end
 
@@ -587,7 +702,9 @@ end
 local target = navigation.target
 local function navigation_page(state)
     local page = state.page
-    if page == "controls" then
+    if page == "gamepad_layout" then
+        return {page = page, targets = {}}
+    elseif page == "controls" then
         local list = {}
         for player = 1, 4 do
             local x = 0xc2 + (player - 1) * 0x8b
@@ -655,7 +772,7 @@ function screen.update(state, flow_input, context)
     state.features = flow_input.filters
     state.touch_mode = state.touch_mode or flow_input.touch_active == true
     local input = flow_input
-    if state.page ~= "waiting" then
+    if state.page ~= "waiting" and state.page ~= "gamepad_layout" then
         input = navigation.apply(state.nav, flow_input, navigation_page(state))
     end
     if state.page == "waiting" then
@@ -670,6 +787,8 @@ function screen.update(state, flow_input, context)
         recorded_page(state, input, context)
     elseif state.page == "options" then
         options_page(state, input)
+    elseif state.page == "gamepad_layout" then
+        gamepad_layout_page(state, input)
     else
         menu(state, input, context)
         options_entry(state, input)
