@@ -86,11 +86,16 @@
   }
   /* !important: SDL 3.4 writes an inline size onto the canvas (even 1px x 1px) when pixel ratio != 1, which would otherwise win. */
   canvas#canvas { display: block; width: 100% !important; height: auto !important; aspect-ratio: 794 / 550; background: #000; }
-  /* The stage goes fullscreen, not the canvas: the canvas just fills it, so SDL sees an ordinary canvas that changes size. */
-  .stage:fullscreen { width: 100vw; height: 100vh; height: 100dvh; border: 0; border-radius: 0; margin: 0; display: flex; }
-  .stage:-webkit-full-screen { width: 100vw; height: 100vh; height: 100dvh; border: 0; border-radius: 0; margin: 0; display: flex; }
-  .stage:fullscreen canvas#canvas { width: 100% !important; height: 100% !important; aspect-ratio: auto; }
-  .stage:-webkit-full-screen canvas#canvas { width: 100% !important; height: 100% !important; aspect-ratio: auto; }
+  /* Keep the original 794:550 game ratio in fullscreen instead of stretching to the phone's shape.
+     The canvas remains an ordinary resizable element, so SDL follows rotation and viewport changes. */
+  .stage:fullscreen, .stage:-webkit-full-screen {
+    width: 100vw; height: 100vh; height: 100dvh; border: 0; border-radius: 0; margin: 0;
+    display: flex; align-items: center; justify-content: center; touch-action: none;
+  }
+  .stage:fullscreen canvas#canvas, .stage:-webkit-full-screen canvas#canvas {
+    width: min(100vw, calc(100dvh * 794 / 550)) !important;
+    height: auto !important; max-height: 100dvh !important; aspect-ratio: 794 / 550;
+  }
   details { margin-top: 1rem; }
   details summary { cursor: pointer; color: var(--text-dim); font-size: .85rem; }
   details pre { max-height: 10rem; overflow: auto; white-space: pre-wrap; font-size: .78rem; background: #000; border-radius: 8px; padding: .6rem .8rem; color: #9fe6ff; }
