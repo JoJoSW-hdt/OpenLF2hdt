@@ -529,8 +529,18 @@ public:
         previous_pads_ = input.pads;
         input.touch_active = pointer_from_touch_;
         input.screen = screen_extent();
-        input.touches.reserve(touches_.size());
-        for (const auto& [finger, point] : touches_) input.touches.push_back(point);
+        input.touches.reserve(touches_.size() + pending_touches_.size());
+        std::set<int> included_touches;
+        for (const auto& [finger, point] : touches_) {
+            input.touches.push_back(point);
+            included_touches.insert(point.id);
+        }
+        // Include quick taps that began and ended during this poll. Active touches take
+        // precedence so a finger is never delivered twice.
+        for (const auto& [finger, point] : pending_touches_) {
+            if (included_touches.insert(point.id).second) input.touches.push_back(point);
+        }
+        pending_touches_.clear();
         window_placement();
         return input;
     }
@@ -1110,7 +1120,15 @@ private:
         } else {
             auto entry = touches_.find(finger.fingerID);
             const int id = entry != touches_.end() ? entry->second.id : next_touch_id_++;
-            touches_[finger.fingerID] = TouchPoint{id, static_cast<int>(std::floor(x)), static_cast<int>(std::floor(y))};
+            const TouchPoint point{id, static_cast<int>(std::floor(x)), static_cast<int>(std::floor(y))};
+            touches_[finger.fingerID] = point;
+            // Keep a new touch for one input snapshot even if the finger is released before
+            // the next poll. Fast taps must trigger virtual buttons just like mouse clicks.
+            if (type == SDL_EVENT_FINGER_DOWN) pending_touches_[finger.fingerID] = point;
+            else if (type == SDL_EVENT_FINGER_MOTION) {
+                const auto pending = pending_touches_.find(finger.fingerID);
+                if (pending != pending_touches_.end()) pending->second = point;
+            }
             pointer_from_touch_ = true;
         }
         if (inside) {
@@ -1262,6 +1280,7 @@ private:
     // Every held finger, keyed by SDL's own id; `TouchPoint::id` is a small id this adapter
     // assigns instead, stable while that finger stays down.
     std::map<SDL_FingerID, TouchPoint> touches_;
+    std::map<SDL_FingerID, TouchPoint> pending_touches_;
     int next_touch_id_ = 1;
     // The previous poll's controller state, to tell a fresh press from one already held (see
     // gamepad_pressed/pads_pressed).
