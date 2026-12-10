@@ -336,6 +336,7 @@ function flow.update(state, raw, context)
         input.fullscreen_set = values.fullscreen
     end
     local shown_options = user_options.current()
+    touch_gamepad.set_layout(state.touch_gamepad, shown_options.gamepad, shown_options.digipad)
     -- Local presentation data stays outside network and replay inputs.
     if shown_options.battlefield_layout == "expand" then
         state.window_bounds = input.screen or state.window_bounds
