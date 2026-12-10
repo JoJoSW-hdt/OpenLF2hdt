@@ -653,7 +653,7 @@ end
 function screen.update(state, flow_input, context)
     state.display = {}
     state.features = flow_input.filters
-    state.touch_active = flow_input.touch_active == true
+    state.touch_mode = state.touch_mode or flow_input.touch_active == true
     local input = flow_input
     if state.page ~= "waiting" then
         input = navigation.apply(state.nav, flow_input, navigation_page(state))
@@ -688,7 +688,7 @@ function screen.update(state, flow_input, context)
         local exit_pointed = inside(input, 0, 0x202, 0x3e, 0x217)
         text(state, i18n.tr("Exit"), 12, 0x205, exit_pointed and 0xffffff or 0x5077d0)
         -- The cursor sprite, clamped to stay on screen.
-        if not state.touch_active then
+        if not state.touch_mode then
             image(state, "pe/lf2_cursor", math.min(input.pointer_x, 0x307), math.min(input.pointer_y + 2, 0x217), true)
         end
         -- The bottom-left Exit shortcut is shared by the launch screen's pages.
