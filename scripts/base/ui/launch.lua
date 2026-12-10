@@ -376,6 +376,12 @@ local function editor_set_position(layout, name, x, y)
 end
 
 local function gamepad_layout_page(state, input)
+    local touch = input.touch_active and input.touches and input.touches[1]
+    local pointer_x = touch and touch.x or pointer_x or 0
+    local pointer_y = touch and touch.y or pointer_y or 0
+    local pointer_down = touch ~= nil or input.button == true
+    local pointer_click = input.click == true or (touch ~= nil and not state.layout_pointer_down)
+    state.layout_pointer_down = pointer_down
     background(state)
     logo(state, 0x18)
     local panel = {x = 22, y = 105, width = 750, height = 420}
@@ -400,13 +406,13 @@ local function gamepad_layout_page(state, input)
     local reset = {x = 390, y = 493, width = 95, height = 22}
     local done = {x = 510, y = 493, width = 95, height = 22}
     if state.layout_drag then
-        if input.button then
-            editor_set_position(layout, state.layout_drag, input.pointer_x, input.pointer_y)
+        if pointer_down then
+            editor_set_position(layout, state.layout_drag, pointer_x, pointer_y)
         else
             state.layout_drag = nil
             editor_save(state)
         end
-    elseif input.click then
+    elseif pointer_click then
         if button(state, input, minus, "-", false) then
             local item = layout[state.layout_selected]
             item.radius = math.max(16, item.radius - 4)
@@ -425,7 +431,7 @@ local function gamepad_layout_page(state, input)
         else
             for _, name in ipairs(names) do
                 local x, y, radius = editor_geometry(layout, name)
-                local dx, dy = input.pointer_x - x, input.pointer_y - y
+                local dx, dy = pointer_x - x, pointer_y - y
                 if dx * dx + dy * dy <= (radius + 12) * (radius + 12) then
                     state.layout_selected = name
                     state.layout_drag = name
