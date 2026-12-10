@@ -411,11 +411,16 @@ function flow.update(state, raw, context)
         state.pointer_x, state.pointer_y = input.pointer_x, input.pointer_y
     end
     input.pointer_x, input.pointer_y = state.pointer_x, state.pointer_y
+    -- Launch pages also accept direct finger taps; preserve the touch position for their pointer UI.
+    local launch_touch = state.active == "launch" and input.touch_active and input.touches and input.touches[1]
+    if launch_touch then input.pointer_x, input.pointer_y = launch_touch.x, launch_touch.y end
     -- Renderer capability flags are kept for frames that don't repeat them.
     if input.filters then state.filters = input.filters end
     input.filters = state.filters or {}
-    input.click = input.button and not state.previous_button
+    local touch_click = launch_touch ~= nil and not state.previous_touch
+    input.click = (input.button and not state.previous_button) or touch_click
     state.previous_button = input.button
+    state.previous_touch = launch_touch ~= nil
     -- Unlock words: typed marks are taken before the screen runs, except during a replay
     -- (recorded bits act instead); a recording match stores the frame's bits.
     if not state.session then unlock.observe(input) end
