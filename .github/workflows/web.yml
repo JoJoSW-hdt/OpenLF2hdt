@@ -34,7 +34,7 @@ jobs:
                           'LICENSE-zlib.txt', 'LICENSE-bzip2.txt'}
               assert {'licenses/' + name for name in licenses} <= set(bundle.namelist())
               assert bundle.testzip() is None
-              assert bundle.read('openlf2.wasm').startswith(b'\\0asm')
+              assert bundle.read('openlf2.wasm').startswith(b'\0asm')
           PY
           cd out
           sha256sum OpenLF2-Web.zip > OpenLF2-Web.zip.sha256
