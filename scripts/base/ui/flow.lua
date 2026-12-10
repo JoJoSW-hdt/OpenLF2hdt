@@ -376,11 +376,7 @@ function flow.update(state, raw, context)
         gamepad_input = {touch_active = true, screen = input.screen,
             touches = input.button and {{id = 0, x = input.pointer_x, y = input.pointer_y}} or {}}
     end
-    -- Chord buttons are enabled by what player 1's fighter can do right now.
-    local fighter = state.active == "match" and state.match and state.match.match and state.match.match.items[0] or nil
-    local available = {}
-    for _, chord in ipairs({"da", "dj", "daj"}) do available[chord] = control.chord_available(fighter, chord) end
-    touch_gamepad.set_available(state.touch_gamepad, available)
+    -- Touch HUD now exposes only direct ATK, DEF and JUMP controls; no chord shortcut processing.
     local touched, pause_held, fast_held = touch_gamepad.update(state.touch_gamepad,
         active_screen and gamepad_input or {touch_active = false, screen = input.screen}, mode)
     -- The pause button is F1; the match toggles on its press.
