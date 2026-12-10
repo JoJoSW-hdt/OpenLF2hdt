@@ -131,3 +131,7 @@ endorsed by those rights holders.
 ## Heróis do Tempo web build
 
 The `WebAssembly` GitHub Actions workflow builds the browser bundle from this fork on every push to `main` and publishes it as the `web-latest` prerelease. The Heróis do Tempo portal downloads that bundle and verifies its SHA-256 checksum during its Vercel build. The original Little Fighter 2 v2.0a installer is not included in the bundle: each player selects their own installer in the browser, where it is stored locally in IndexedDB and is never uploaded to the portal.
+
+### Heróis do Tempo
+
+The web build hides the desktop cursor after touch input is detected and disables browser gestures over the game canvas for touch-first play.
