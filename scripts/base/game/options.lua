@@ -178,10 +178,26 @@ end
 -- lists every option: missing ones filled with defaults, invalid or unknown ones dropped.
 function options.start()
     local loaded = options.load()
-    apply(nil, loaded)
     local document, problem = engine.read_settings()
     if problem then return end
-    if type(document) == "table" and same(document.options, loaded) then return end
+    if type(document) ~= "table" then document = {} end
+
+    -- One-time migration: older web builds saved the fixed D-pad as the default.
+    -- Switch those existing browser profiles to the analog stick once, while preserving
+    -- any later choice the player makes in the options menu.
+    if document.touch_joystick_default_applied ~= true then
+        loaded.digipad = false
+        current = copy(loaded)
+        apply(nil, current)
+        document.version = 1
+        document.touch_joystick_default_applied = true
+        document.options = copy(current)
+        engine.write_settings(document)
+        return
+    end
+
+    apply(nil, loaded)
+    if same(document.options, loaded) then return end
     options.save(loaded)
 end
 
