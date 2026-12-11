@@ -67,7 +67,7 @@ function match.create(options)
     local state = {mode = options.mode, difficulty = options.difficulty, running = true,
         items = {}, counter_12 = 0, counter_3 = 0, shake = 0,
         camera = 0, camera_step = 0, frame_number = 0, input_phase = 0,
-        random_game = options.demo ~= nil, ai_skill = 0,
+        random_game = options.demo ~= nil, network = options.network == true, ai_skill = 0,
         round_counter = 0, winner = -1, elapsed = 0, finished = false,
         paused = false, pause_request = false, pause_next = false, cheat_lock = 0,
         heal_all = false, weapon_command = 0, function_counts = {[6] = 0, [7] = 0, [8] = 0, [9] = 0}}

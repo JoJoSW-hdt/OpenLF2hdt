@@ -86,6 +86,56 @@ function screen.snapshot(state, snapshot)
     return snapshot
 end
 
+local function send_portal_result(state)
+    local current = state.match
+    if state.portal_result_sent or current.network or current.replay or current.random_game then return end
+    local mode_names = {
+        [constants.modes.versus] = "versus",
+        [constants.modes.stage] = "stage",
+        [constants.modes.battle] = "battle",
+        [constants.modes.championship] = "championship",
+        [constants.modes.team_championship] = "team_championship",
+    }
+    local mode = mode_names[current.mode]
+    if not mode then return end
+
+    local characters = {}
+    local player_alive = false
+    for slot = 0, 7 do
+        local value = current.items[slot]
+        if value and value.human and value.record.kind == record_kinds.character then
+            characters[#characters + 1] = tostring(value.record.id)
+            if value.hp > 0 then player_alive = true end
+        end
+    end
+    if #characters == 0 then return end
+
+    local result
+    if current.mode == constants.modes.stage then
+        if current.stage_run and current.stage_run.result == 1 then
+            result = "victory"
+        elseif player_alive then
+            result = "draw"
+        else
+            result = "defeat"
+        end
+    elseif current.winner == constants.teams.player_one then
+        result = "victory"
+    elseif current.winner == -1 then
+        result = "draw"
+    else
+        result = "defeat"
+    end
+
+    local stage_level = current.stage_run and current.stage_run.id or 0
+    local payload = string.format(
+        '{"mode":"%s","difficulty":%d,"result":"%s","duration_seconds":%d,"characters":[%s],"stage_level":%d}',
+        mode, current.difficulty or 1, result, math.max(0, math.floor((current.elapsed or 0) / 30)),
+        table.concat(characters, ","), stage_level)
+    engine.portal_event(payload)
+    state.portal_result_sent = true
+end
+
 function screen.update(state, held, context)
     local result = match.step(state.match, held)
     if result == "leave" then
@@ -112,6 +162,7 @@ function screen.update(state, held, context)
         end
     end
     if result == "finished" then
+        send_portal_result(state)
         context.action("round_over")
         return
     end

@@ -15,6 +15,7 @@ local random_state, set_random_state = openlf2_random_state, openlf2_set_random_
 local reset_random_sequence = openlf2_reset_random_sequence
 local save_recording, take_recording = openlf2_save_recording, openlf2_take_recording
 local local_time = openlf2_local_time
+local portal_event = openlf2_portal_event
 local build_label = openlf2_build_label
 local new_table = jit and require("table.new")
 local function new_array(capacity)
@@ -49,7 +50,7 @@ local function evaluate(declaration, previous)
             random_state = random_state, set_random_state = set_random_state,
             reset_random_sequence = reset_random_sequence, save_recording = save_recording,
             take_recording = take_recording, local_time = local_time, build_label = build_label,
-            network = network, network_time = network_time},
+            network = network, network_time = network_time, portal_event = portal_event},
     }
     environment.math.random = nil
     environment.math.randomseed = nil

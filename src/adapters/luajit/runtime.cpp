@@ -18,6 +18,21 @@
 #include <optional>
 #include <stdexcept>
 #include <utility>
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+EM_JS(void, openlf2_dispatch_portal_event, (const char* payload), {
+    try {
+        const data = JSON.parse(UTF8ToString(payload));
+        const message = { type: "hdt:openlf2:match-finished", payload: data };
+        if (window.parent && window.parent !== window) window.parent.postMessage(message, window.location.origin);
+        if (window.opener && !window.opener.closed) window.opener.postMessage(message, window.location.origin);
+    } catch (error) {
+        console.error("OpenLF2 portal event could not be dispatched", error);
+    }
+});
+#else
+static void openlf2_dispatch_portal_event(const char*) {}
+#endif
 extern "C" {
 #include <lua.h>
 #include <lauxlib.h>
@@ -587,6 +602,15 @@ int take_recording(lua_State* state) {
     bridge->pending.reset();
     return 1;
 }
+int portal_event(lua_State* state) {
+    if (lua_type(state, 1) != LUA_TSTRING) return luaL_error(state, "portal_event needs a JSON string");
+    std::size_t size = 0;
+    const auto* payload = lua_tolstring(state, 1, &size);
+    if (size == 0 || size > 4096) return luaL_error(state, "portal_event payload size is invalid");
+    openlf2_dispatch_portal_event(payload);
+    lua_pushboolean(state, 1);
+    return 1;
+}
 int local_time(lua_State* state) {
     auto* bridge = resource_bridge(state);
     if (!bridge->local_time()) return luaL_error(state, "time allocation failed");
@@ -712,7 +736,8 @@ int open_libraries(lua_State* state) {
         {"openlf2_network", network_operation}, {"openlf2_network_time", network_time},
         {"openlf2_random_state", random_state}, {"openlf2_set_random_state", set_random_state},
         {"openlf2_reset_random_sequence", reset_random_sequence}, {"openlf2_save_recording", save_recording},
-        {"openlf2_take_recording", take_recording}, {"openlf2_local_time", local_time}};
+        {"openlf2_take_recording", take_recording}, {"openlf2_local_time", local_time},
+        {"openlf2_portal_event", portal_event}};
     for (const auto& [name, function] : recording_functions) {
         lua_pushvalue(state, -1);
         lua_pushcclosure(state, function, 1);
