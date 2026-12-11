@@ -106,7 +106,7 @@ local function send_portal_result(state)
     for slot = 0, 7 do
         local value = current.items[slot]
         if value and value.human and value.record.kind == record_kinds.character then
-            characters[#characters + 1] = tostring(value.record.id)
+            characters[#characters + 1] = string.format('"%s"', tostring(value.record.id))
             player_teams[value.team] = true
             if value.hp > 0 then player_alive = true end
         end
