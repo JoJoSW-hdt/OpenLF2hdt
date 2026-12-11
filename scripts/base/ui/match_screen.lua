@@ -87,6 +87,7 @@ function screen.snapshot(state, snapshot)
 end
 
 local function send_portal_result(state)
+    -- Only completed local sessions count; demos, replays and network matches are excluded.
     local current = state.match
     if state.portal_result_sent or current.network or current.replay or current.random_game then return end
     local mode_names = {
