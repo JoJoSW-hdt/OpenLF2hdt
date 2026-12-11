@@ -101,10 +101,12 @@ local function send_portal_result(state)
 
     local characters = {}
     local player_alive = false
+    local player_teams = {}
     for slot = 0, 7 do
         local value = current.items[slot]
         if value and value.human and value.record.kind == record_kinds.character then
             characters[#characters + 1] = tostring(value.record.id)
+            player_teams[value.team] = true
             if value.hp > 0 then player_alive = true end
         end
     end
@@ -119,12 +121,10 @@ local function send_portal_result(state)
         else
             result = "defeat"
         end
-    elseif current.winner == constants.teams.player_one then
-        result = "victory"
     elseif current.winner == -1 then
         result = "draw"
     else
-        result = "defeat"
+        result = player_teams[current.winner] and "victory" or "defeat"
     end
 
     local stage_level = current.stage_run and current.stage_run.id or 0
